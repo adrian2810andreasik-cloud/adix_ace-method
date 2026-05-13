@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MP4 Tool</title>
+
+  <style>
+    body{
+      background:#0f0f0f;
+      color:white;
+      font-family:Arial;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      height:100vh;
+      margin:0;
+    }
+
+    .box{
+      width:320px;
+      background:#1a1a1a;
+      padding:20px;
+      border-radius:20px;
+      text-align:center;
+      box-shadow:0 0 20px rgba(0,0,0,.5);
+    }
+
+    h1{
+      margin-bottom:20px;
+    }
+
+    input{
+      margin-bottom:15px;
+      width:100%;
+    }
+
+    button{
+      background:#5865f2;
+      color:white;
+      border:none;
+      padding:12px;
+      width:100%;
+      border-radius:10px;
+      cursor:pointer;
+      font-size:16px;
+    }
+
+    button:hover{
+      opacity:.9;
+    }
+
+    #status{
+      margin-top:15px;
+      font-size:14px;
+      color:#aaa;
+    }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h1>MP4 Tool</h1>
+
+  <input type="file" id="file" accept="video/mp4">
+
+  <button onclick="start()">REMOVE METADATA</button>
+
+  <div id="status"></div>
+</div>
+
+<script type="module">
+import { FFmpeg } from "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.6/dist/esm/index.js";
+import { fetchFile } from "https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js";
+
+const ffmpeg = new FFmpeg();
+
+const status = document.getElementById("status");
+
+async function start(){
+
+  const fileInput = document.getElementById("file");
+
+  if(!fileInput.files.length){
+    alert("Wybierz mp4");
+    return;
+  }
+
+  const file = fileInput.files[0];
+
+  status.innerText = "Loading FFmpeg...";
+
+  if(!ffmpeg.loaded){
+    await ffmpeg.load();
+  }
+
+  status.innerText = "Processing video...";
+
+  await ffmpeg.writeFile("input.mp4", await fetchFile(file));
+
+  await ffmpeg.exec([
+    "-i",
+    "input.mp4",
+    "-map_metadata",
+    "-1",
+    "-c:v",
+    "copy",
+    "-c:a",
+    "copy",
+    "output.mp4"
+  ]);
+
+  const data = await ffmpeg.readFile("output.mp4");
+
+  const url = URL.createObjectURL(
+    new Blob([data.buffer], { type: "video/mp4" })
+  );
+
+  const a = document.createElement("a");
+
+  a.href = url;
+  a.download = "cleaned.mp4";
+  a.click();
+
+  status.innerText = "Done!";
+}
+
+window.start = start;
+</script>
+
+</body>
+</html>
